@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字幕制作工具</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.container {
+    display: flex;
+    height: 100vh;
+}
+
+.left-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #16213e;
+    min-width: 0;
+}
+
+.right-panel {
+    width: 480px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #0f0f23;
+    border-left: 1px solid #2a2a4a;
+}
+
+h1 {
+    font-size: 20px;
+    margin-bottom: 15px;
+    color: #e94560;
+}
+
+.video-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 15px;
+    min-height: 0;
+}
+
+video {
+    flex: 1;
+    width: 100%;
+    background: #000;
+    object-fit: contain;
+}
+
+.video-url-input {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.video-url-input input {
+    flex: 1;
+    padding: 10px 12px;
+    background: #2a2a4a;
+    border: 1px solid #3a3a5a;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 14px;
+}
+
+.video-url-input input:focus {
+    outline: none;
+    border-color: #e94560;
+}
+
+.btn {
+    padding: 10px 18px;
+    background: #e94560;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.2s;
+}
+
+.btn:hover {
+    background: #d63850;
+}
+
+.btn-secondary {
+    background: #3a3a5a;
+}
+
+.btn-secondary:hover {
+    background: #4a4a6a;
+}
+
+.btn-small {
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px;
+    background: #1a1a2e;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+.time-display {
+    font-family: monospace;
+    font-size: 16px;
+    color: #4ade80;
+    padding: 8px 12px;
+    background: #0a0a1a;
+    border-radius: 4px;
+    min-width: 120px;
+    text-align: center;
+}
+
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-waiting {
+    background: #f59e0b;
+    color: #000;
+}
+
+.status-recording {
+    background: #ef4444;
+    color: #fff;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.subtitle-input-area {
+    margin-bottom: 15px;
+    padding: 15px;
+    background: #1a1a2e;
+    border-radius: 6px;
+}
+
+.subtitle-input-area textarea {
+    width: 100%;
+    min-height: 60px;
+    padding: 10px;
+    background: #2a2a4a;
+    border: 1px solid #3a3a5a;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 14px;
+    resize: vertical;
+    margin-bottom: 10px;
+}
+
+.subtitle-input-area textarea:focus {
+    outline: none;
+    border-color: #e94560;
+}
+
+.time-inputs {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.time-input-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.time-input-group label {
+    font-size: 12px;
+    color: #aaa;
+}
+
+.time-input-group input {
+    width: 80px;
+    padding: 5px 8px;
+    background: #2a2a4a;
+    border: 1px solid #3a3a5a;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 13px;
+}
+
+.subtitle-list {
+    flex: 1;
+    overflow-y: auto;
+    background: #1a1a2e;
+    border-radius: 6px;
+    padding: 10px;
+}
+
+.subtitle-item {
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #2a2a4a;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+}
+
+.subtitle-item:hover {
+    background: #35355a;
+    transform: translateX(2px);
+}
+
+.subtitle-item.active {
+    border-left-color: #e94560;
+    background: #3a2a4a;
+}
+
+.subtitle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.subtitle-time {
+    font-family: monospace;
+    font-size: 12px;
+    color: #4ade80;
+}
+
+.subtitle-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.subtitle-text {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #fff;
+    word-break: break-word;
+}
+
+.subtitle-edit {
+    display: none;
+    margin-top: 8px;
+}
+
+.subtitle-item.editing .subtitle-edit {
+    display: block;
+}
+
+.subtitle-item.editing .subtitle-text {
+    display: none;
+}
+
+.subtitle-edit input,
+.subtitle-edit textarea {
+    width: 100%;
+    padding: 6px 8px;
+    background: #1a1a2e;
+    border: 1px solid #4a4a6a;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.subtitle-edit textarea {
+    min-height: 50px;
+    resize: vertical;
+}
+
+.edit-time-row {
+    display: flex;
+    gap: 10px;
+}
+
+.edit-time-row input {
+    flex: 1;
+}
+
+.toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.hint {
+    font-size: 12px;
+    color: #888;
+    padding: 8px 12px;
+    background: #1a1a2e;
+    border-radius: 4px;
+    margin-bottom: 10px;
+}
+
+.hint kbd {
+    background: #3a3a5a;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 11px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #3a3a5a;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #4a4a6a;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="left-panel">
+        <h1>🎬 字幕制作工具</h1>
+        
+        <div class="video-url-input">
+            <input type="text" id="videoUrl" placeholder="输入视频URL（本地路径或网络地址）">
+            <button class="btn" onclick="loadVideo()">加载视频</button>
+        </div>
+        
+        <div class="video-container">
+            <video id="videoPlayer" controls></video>
+        </div>
+        
+        <div class="controls">
+            <span class="time-display" id="timeDisplay">00:00:00.0</span>
+            <span class="status-badge status-waiting" id="statusBadge">等待开始</span>
+            <button class="btn btn-secondary btn-small" onclick="togglePlayPause()">播放/暂停</button>
+            <button class="btn btn-secondary btn-small" onclick="seekBackward()">◀ -0.1s</button>
+            <button class="btn btn-secondary btn-small" onclick="seekForward()">+0.1s ▶</button>
+        </div>
+        
+        <div class="hint">
+            快捷键：<kbd>Enter</kbd> 标记开始/结束时间 &nbsp;|&nbsp; 
+            <kbd>空格</kbd> 播放/暂停 &nbsp;|&nbsp; 
+            <kbd>←</kbd> -0.1秒 &nbsp;|&nbsp; 
+            <kbd>→</kbd> +0.1秒 &nbsp;|&nbsp;
+            <kbd>Ctrl+S</kbd> 导出SRT
+        </div>
+        
+        <div class="subtitle-input-area">
+            <textarea id="subtitleText" placeholder="输入字幕文字..."></textarea>
+            <div class="time-inputs">
+                <div class="time-input-group">
+                    <label>开始:</label>
+                    <input type="number" id="startTimeInput" step="0.1" min="0" placeholder="0.0">
+                </div>
+                <div class="time-input-group">
+                    <label>结束:</label>
+                    <input type="number" id="endTimeInput" step="0.1" min="0" placeholder="0.0">
+                </div>
+                <button class="btn" onclick="addSubtitle()">添加字幕</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="right-panel">
+        <h1>📝 字幕列表</h1>
+        
+        <div class="toolbar">
+            <button class="btn btn-small" onclick="importSrt()">导入SRT</button>
+            <button class="btn btn-small" onclick="exportSrt()">导出SRT</button>
+            <button class="btn btn-secondary btn-small" onclick="clearAllSubtitles()">清空全部</button>
+            <input type="file" id="srtFileInput" accept=".srt" style="display: none" onchange="handleFileImport(event)">
+        </div>
+        
+        <div class="subtitle-list" id="subtitleList">
+            <div class="empty-state">暂无字幕，按 Enter 开始添加</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:8080/api';
+
+let video = null;
+let subtitles = [];
+let isRecording = false;
+let pendingStartTime = null;
+let activeSubtitleId = null;
+
+function init() {
+    video = document.getElementById('videoPlayer');
+    
+    video.addEventListener('timeupdate', updateTimeDisplay);
+    video.addEventListener('loadedmetadata', () => {
+        console.log('视频已加载，时长:', video.duration);
+    });
+    
+    document.addEventListener('keydown', handleKeydown);
+    
+    loadSubtitles();
+    loadVideoUrl();
+}
+
+function formatTime(seconds) {
+    if (isNaN(seconds) || seconds < 0) seconds = 0;
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    const ms = Math.floor((seconds - Math.floor(seconds)) * 10);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`;
+}
+
+function updateTimeDisplay() {
+    document.getElementById('timeDisplay').textContent = formatTime(video.currentTime);
+}
+
+function handleKeydown(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        if (e.key === 'Enter' && !e.shiftKey && e.target.id !== 'subtitleText') {
+            e.preventDefault();
+        }
+        return;
+    }
+    
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        handleEnter();
+    } else if (e.key === ' ') {
+        e.preventDefault();
+        togglePlayPause();
+    } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        seekBackward();
+    } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        seekForward();
+    } else if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        exportSrt();
+    }
+}
+
+function handleEnter() {
+    const textarea = document.getElementById('subtitleText');
+    
+    if (!isRecording) {
+        pendingStartTime = Math.round(video.currentTime * 10) / 10;
+        isRecording = true;
+        document.getElementById('startTimeInput').value = pendingStartTime.toFixed(1);
+        document.getElementById('statusBadge').textContent = '已标记开始';
+        document.getElementById('statusBadge').className = 'status-badge status-recording';
+        textarea.focus();
+    } else {
+        const endTime = Math.round(video.currentTime * 10) / 10;
+        const startTime = pendingStartTime;
+        const text = textarea.value.trim();
+        
+        if (endTime <= startTime) {
+            alert('结束时间必须大于开始时间');
+            return;
+        }
+        
+        if (!text) {
+            alert('请输入字幕文字');
+            textarea.focus();
+            return;
+        }
+        
+        createSubtitle(startTime, endTime, text);
+        
+        textarea.value = '';
+        document.getElementById('startTimeInput').value = '';
+        document.getElementById('endTimeInput').value = '';
+        isRecording = false;
+        pendingStartTime = null;
+        document.getElementById('statusBadge').textContent = '等待开始';
+        document.getElementById('statusBadge').className = 'status-badge status-waiting';
+    }
+}
+
+function togglePlayPause() {
+    if (video.paused) {
+        video.play();
+    } else {
+        video.pause();
+    }
+}
+
+function seekBackward() {
+    video.currentTime = Math.max(0, video.currentTime - 0.1);
+}
+
+function seekForward() {
+    video.currentTime = Math.min(video.duration || 0, video.currentTime + 0.1);
+}
+
+function loadVideo() {
+    const url = document.getElementById('videoUrl').value.trim();
+    if (!url) {
+        alert('请输入视频URL');
+        return;
+    }
+    video.src = url;
+    video.load();
+    saveVideoUrl(url);
+}
+
+async function saveVideoUrl(url) {
+    try {
+        await fetch(`${API_BASE}/video`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_url: url })
+        });
+    } catch (e) {
+        console.error('保存视频URL失败:', e);
+    }
+}
+
+async function loadVideoUrl() {
+    try {
+        const res = await fetch(`${API_BASE}/video`);
+        const data = await res.json();
+        if (data.video_url) {
+            document.getElementById('videoUrl').value = data.video_url;
+            video.src = data.video_url;
+        }
+    } catch (e) {
+        console.error('加载视频URL失败:', e);
+    }
+}
+
+async function loadSubtitles() {
+    try {
+        const res = await fetch(`${API_BASE}/subtitles`);
+        subtitles = await res.json();
+        renderSubtitleList();
+    } catch (e) {
+        console.error('加载字幕失败:', e);
+    }
+}
+
+async function createSubtitle(startTime, endTime, text) {
+    try {
+        const res = await fetch(`${API_BASE}/subtitles`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                start_time: startTime,
+                end_time: endTime,
+                text: text
+            })
+        });
+        const subtitle = await res.json();
+        subtitles.push(subtitle);
+        subtitles.sort((a, b) => a.start_time - b.start_time);
+        renderSubtitleList();
+    } catch (e) {
+        console.error('创建字幕失败:', e);
+        alert('保存失败');
+    }
+}
+
+async function updateSubtitle(id) {
+    const startTime = parseFloat(document.getElementById(`edit-start-${id}`).value);
+    const endTime = parseFloat(document.getElementById(`edit-end-${id}`).value);
+    const text = document.getElementById(`edit-text-${id}`).value.trim();
+    
+    if (isNaN(startTime) || isNaN(endTime) || startTime >= endTime || !text) {
+        alert('请检查输入');
+        return;
+    }
+    
+    try {
+        const res = await fetch(`${API_BASE}/subtitles/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                start_time: startTime,
+                end_time: endTime,
+                text: text
+            })
+        });
+        const updated = await res.json();
+        const idx = subtitles.findIndex(s => s.id === id);
+        if (idx !== -1) {
+            subtitles[idx] = updated;
+        }
+        subtitles.sort((a, b) => a.start_time - b.start_time);
+        renderSubtitleList();
+    } catch (e) {
+        console.error('更新字幕失败:', e);
+        alert('更新失败');
+    }
+}
+
+async function deleteSubtitle(id) {
+    if (!confirm('确定删除这条字幕？')) return;
+    
+    try {
+        await fetch(`${API_BASE}/subtitles/${id}`, {
+            method: 'DELETE'
+        });
+        subtitles = subtitles.filter(s => s.id !== id);
+        renderSubtitleList();
+    } catch (e) {
+        console.error('删除字幕失败:', e);
+        alert('删除失败');
+    }
+}
+
+function addSubtitle() {
+    const startTime = parseFloat(document.getElementById('startTimeInput').value);
+    const endTime = parseFloat(document.getElementById('endTimeInput').value);
+    const text = document.getElementById('subtitleText').value.trim();
+    
+    if (isNaN(startTime) || isNaN(endTime)) {
+        alert('请输入开始和结束时间');
+        return;
+    }
+    
+    if (startTime >= endTime) {
+        alert('结束时间必须大于开始时间');
+        return;
+    }
+    
+    if (!text) {
+        alert('请输入字幕文字');
+        return;
+    }
+    
+    createSubtitle(startTime, endTime, text);
+    
+    document.getElementById('startTimeInput').value = '';
+    document.getElementById('endTimeInput').value = '';
+    document.getElementById('subtitleText').value = '';
+    
+    isRecording = false;
+    pendingStartTime = null;
+    document.getElementById('statusBadge').textContent = '等待开始';
+    document.getElementById('statusBadge').className = 'status-badge status-waiting';
+}
+
+function jumpToTime(time) {
+    video.currentTime = time;
+    if (!video.paused) {
+        video.pause();
+    }
+}
+
+function editSubtitle(id) {
+    const item = document.getElementById(`subtitle-${id}`);
+    if (item.classList.contains('editing')) {
+        item.classList.remove('editing');
+    } else {
+        document.querySelectorAll('.subtitle-item.editing').forEach(el => {
+            el.classList.remove('editing');
+        });
+        item.classList.add('editing');
+    }
+    activeSubtitleId = id;
+}
+
+function cancelEdit(id) {
+    const item = document.getElementById(`subtitle-${id}`);
+    item.classList.remove('editing');
+}
+
+function renderSubtitleList() {
+    const container = document.getElementById('subtitleList');
+    
+    if (subtitles.length === 0) {
+        container.innerHTML = '<div class="empty-state">暂无字幕，按 Enter 开始添加</div>';
+        return;
+    }
+    
+    container.innerHTML = subtitles.map((sub, idx) => `
+        <div class="subtitle-item ${sub.id === activeSubtitleId ? 'active' : ''}" id="subtitle-${sub.id}">
+            <div class="subtitle-header">
+                <span class="subtitle-time">${formatTime(sub.start_time)} → ${formatTime(sub.end_time)}</span>
+                <div class="subtitle-actions">
+                    <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); jumpToTime(${sub.start_time})">跳转</button>
+                    <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); editSubtitle(${sub.id})">编辑</button>
+                    <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); deleteSubtitle(${sub.id})">删除</button>
+                </div>
+            </div>
+            <div class="subtitle-text">${escapeHtml(sub.text)}</div>
+            <div class="subtitle-edit">
+                <div class="edit-time-row">
+                    <input type="number" id="edit-start-${sub.id}" step="0.1" value="${sub.start_time.toFixed(1)}" placeholder="开始时间">
+                    <input type="number" id="edit-end-${sub.id}" step="0.1" value="${sub.end_time.toFixed(1)}" placeholder="结束时间">
+                </div>
+                <textarea id="edit-text-${sub.id}">${escapeHtml(sub.text)}</textarea>
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn btn-small" onclick="event.stopPropagation(); updateSubtitle(${sub.id})">保存</button>
+                    <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); cancelEdit(${sub.id})">取消</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    subtitles.forEach(sub => {
+        const item = document.getElementById(`subtitle-${sub.id}`);
+        item.addEventListener('click', () => {
+            jumpToTime(sub.start_time);
+            activeSubtitleId = sub.id;
+            document.querySelectorAll('.subtitle-item.active').forEach(el => {
+                el.classList.remove('active');
+            });
+            item.classList.add('active');
+        });
+    });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function importSrt() {
+    document.getElementById('srtFileInput').click();
+}
+
+async function handleFileImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    try {
+        const text = await file.text();
+        const res = await fetch(`${API_BASE}/subtitles/import`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: text })
+        });
+        subtitles = await res.json();
+        renderSubtitleList();
+        alert(`成功导入 ${subtitles.length} 条字幕`);
+    } catch (e) {
+        console.error('导入失败:', e);
+        alert('导入失败，请检查SRT文件格式');
+    }
+    
+    event.target.value = '';
+}
+
+async function exportSrt() {
+    if (subtitles.length === 0) {
+        alert('没有可导出的字幕');
+        return;
+    }
+    
+    try {
+        const res = await fetch(`${API_BASE}/subtitles/export`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'subtitles.srt';
+        a.click();
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        console.error('导出失败:', e);
+        alert('导出失败');
+    }
+}
+
+async function clearAllSubtitles() {
+    if (!confirm('确定清空所有字幕？此操作不可恢复。')) return;
+    
+    try {
+        for (const sub of subtitles) {
+            await fetch(`${API_BASE}/subtitles/${sub.id}`, {
+                method: 'DELETE'
+            });
+        }
+        subtitles = [];
+        renderSubtitleList();
+    } catch (e) {
+        console.error('清空失败:', e);
+        alert('清空失败');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
